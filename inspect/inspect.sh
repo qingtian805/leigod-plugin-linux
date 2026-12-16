@@ -15,9 +15,9 @@ if ! [ -d "merged" -a -d "upper" -a -d "work" ] ; then
 fi
 
 echo "    挂载 overlayfs..."
-sudo mount -t overlay -o lowerdir=./lower1:/,upperdir=./upper,workdir=./work overlay ./merged
+sudo mount -t overlay -o lowerdir=/,upperdir=./upper,workdir=./work overlay ./merged
 
-if ! $? ; then
+if [ "$?" != '0' ] ; then
     echo "Fail to mount overlayfs!"
     exit 1
 fi
@@ -28,7 +28,9 @@ echo "即将进入测试环境，连续按三次 'ctrl + ]' 可以退出环境"
 echo "按任意键继续..."
 read
 
-sudo systemd-nspawn -D ./merged --boot
+sudo systemd-nspawn -D ./merged \
+--bind=../opt/leigod/fake_os-release:/etc/os-release \
+--bind=../opt/leigod/fake_product_name:/sys/class/dmi/id/product_name --boot
 
 
 echo "测试环境退出，正在卸载 overlayfs..."
