@@ -11,6 +11,9 @@ packages/*.tar.gz
 # Temp files
 /tmp/
 /tmp/acc/
+inspect/upper/*
+inspect/work/*
+inspect/merged/*
 
 # Editor backups
 *~
