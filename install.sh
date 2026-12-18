@@ -2,7 +2,7 @@
 
 #   The install command shown in leigod steamdeck plugin
 # installing steps.
-INSTALL_CMD='curl route-turn.xxghh.biz/plugin_install.sh | sudo sh'
+INSTALL_CMD="curl route-turn.xxghh.biz/plugin_install.sh | sudo sh"
 LEIGOD_SYSTEMD_UNIT='leigod_plguin.service'
 
 echo "Installing sandbox..."
@@ -36,4 +36,4 @@ sudo systemd-run \
   --property=SystemCallArchitectures=native \
   --property=BindReadOnlyPaths=/opt/leigod/sandbox/fake_product_name:/sys/class/dmi/id/product_name \
   --property=BindReadOnlyPaths=/opt/leigod/sandbox/fake_os-release:/etc/os-release \
-  sh -c ${INSTALL_CMD}
+  sh -c \'${INSTALL_CMD}\''
