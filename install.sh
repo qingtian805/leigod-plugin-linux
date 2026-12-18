@@ -8,7 +8,7 @@ LEIGOD_SYSTEMD_UNIT='leigod_plguin.service'
 echo "Installing sandbox..."
 
 echo "- Installing sandbox files..."
-sudo -p mkdir /opt/leigod
+sudo mkdir -p /opt/leigod
 sudo cp -r src/sandbox /opt/leigod
 
 echo "- Patching leigod systemd unit..."
