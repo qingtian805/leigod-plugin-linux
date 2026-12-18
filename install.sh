@@ -8,8 +8,9 @@ LEIGOD_SYSTEMD_UNIT='leigod_plguin.service'
 echo "Installing sandbox..."
 
 echo "- Installing sandbox files..."
-sudo mkdir -p /opt/leigod
+sudo mkdir -p /opt/leigod/home
 sudo cp -r src/sandbox /opt/leigod
+sudo cp -r src/scripts /opt/leigod
 
 echo "- Patching leigod systemd unit..."
 drop_in_dir="/etc/systemd/system/${LEIGOD_SYSTEMD_UNIT}.d"
@@ -20,7 +21,7 @@ sudo systemd-run \
   --unit=tmp-leigod-install.service \
   --property=ProtectSystem=strict \
   --property=ProtectHome=tmpfs \
-  --property=BindPaths=/opt/leigod:/home/leigod \
+  --property=BindPaths=/opt/leigod/home:/home/leigod \
   --property=PrivateTmp=true \
   --property=ProtectControlGroups=true \
   --property=ProtectKernelLogs=true \
@@ -35,5 +36,4 @@ sudo systemd-run \
   --property=SystemCallArchitectures=native \
   --property=BindReadOnlyPaths=/opt/leigod/sandbox/fake_product_name:/sys/class/dmi/id/product_name \
   --property=BindReadOnlyPaths=/opt/leigod/sandbox/fake_os-release:/etc/os-release \
-  --property=BindReadOnlyPaths=/opt/leigod/sandbox/fake_mac:/sys/class/net/wlan0/address \
   sh -c ${INSTALL_CMD}
