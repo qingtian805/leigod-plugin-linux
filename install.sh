@@ -14,6 +14,7 @@ sudo cp -r src/scripts /opt/leigod
 
 echo "- Patching leigod systemd unit..."
 drop_in_dir="/etc/systemd/system/${LEIGOD_SYSTEMD_UNIT}.d"
+mkdir ${drop_in_dir}
 sudo cp src/systemd/10-sandbox.conf $drop_in_dir
 
 echo "Calling Leigod install command in sandbox..."
