@@ -20,8 +20,8 @@ App 绑定并启动网络加速。
 
 - **架构**：仅 x86_64（amd64）；
 - **init**：正在运行的 systemd 249 或更高版本；
-- **内核能力**：`dummy`、TUN（必须存在 `/dev/net/tun`）、netfilter/iptables；
-- **用户空间依赖**：`curl`、`ip`、`ipset`、`iptables`、`pgrep`、
+- **内核能力**：TUN（必须存在 `/dev/net/tun`）、netfilter/iptables；
+- **用户空间依赖**：`curl`、`ip`、`ipset`、`iptables`、
   `sha256sum`；安装脚本会按发行版安装对应软件包；
 - **网络**：安装或构建时需要连接雷神下载服务器。
 
@@ -136,51 +136,13 @@ sudo ./uninstall.sh
 sudo LEIGOD_PURGE_STATE=1 ./uninstall.sh
 ```
 
-## 从零构建安装包
+## 许可声明
 
-构建脚本同样会下载并校验固定哈希，校验失败时不会生成安装包。
-
-```bash
-cd packages
-bash build-deb.sh
-bash build-tar.sh
-```
-
-构建产物输出到 `packages/` 目录。
-
-构建器使用固定的上游 SHA-256、统一文件时间戳、排序和数字所有者信息，确保相同
-源码及相同 `release.env` 可以生成相同产物。CI 会验证 Shell 语法、MAC 稳定性、
-下载篡改失败保护以及 TAR 包可复现性。
-
-带版本标签的 GitHub Actions Release 只发布可复现的**源码包**。包含雷神二进制的
-DEB/TAR 仅供本地构建；未取得权利人明确许可前，不应公开再分发。
-
-## 常见问题
-
-**Q: 下载文件提示 SHA-256 mismatch？**  
-远端文件已经变化或传输内容遭到篡改。不要绕过校验；等待项目审核新版本并更新 `checksums.sha256`。
-
-**Q: 加速无法启动，App 显示错误？**
-
-```bash
-journalctl -xeu leigod_plugin.service
-```
-
-**Q: 重启后加速失效？**  
-这是正常行为。加速状态不会持久化，每次需要从 App 重新开启加速。
-
-**Q: 可以用于 ARM 设备（树莓派）吗？**  
-不能。雷神官方只提供了 amd64 二进制。
-
-**Q: 更换网卡后绑定会丢失吗？**  
-虚拟 `wlan0` 使用 `/var/lib/leigod/device-mac` 中的持久 MAC，与物理网卡无关。
-如果系统本身已有名为 `wlan0` 的物理无线接口，脚本不会擅自修改它；绑定前需在
-NetworkManager 中为该连接关闭 MAC 随机化。Issue
-[#1](https://github.com/Husky0c/leigod-plugin-linux/issues/1) 记录了这一情况。
+本项目包含来自 [Husky0c](https://github.com/Husky0c/leigod-plugin-linux) 的代码，其版权声明与 MIT 许可文本见 LICENSE-Husky0c。
 
 ## 免责声明
 
-本仓库**不含**雷神官方二进制文件，也未对雷神核心程序进行任何逆向分析、修改或破解。所有脚本仅通过 systemd 的 `BindReadOnlyPaths` 和网络层配置（创建 dummy 接口）在**外部模拟** SteamDeck 运行环境，使未修改的雷神官方二进制在普通 PC 上正常运行。
+本仓库**不含**雷神官方二进制文件。所有脚本仅通过 systemd 的沙箱环境在**外部模拟** SteamDeck 运行环境，使未修改的雷神官方二进制在普通 PC 上正常运行。
 
 `acc-gw.router.amd64` 和 `ipdatacloud_country.xdb` 由安装/构建脚本下载并校验，
 版权归雷神所有。仓库根目录 MIT License 只覆盖本项目原创代码，不覆盖雷神二进制、
