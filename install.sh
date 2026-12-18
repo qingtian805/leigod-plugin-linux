@@ -14,7 +14,7 @@ sudo cp -r src/scripts /opt/leigod
 
 echo "- Patching leigod systemd unit..."
 drop_in_dir="/etc/systemd/system/${LEIGOD_SYSTEMD_UNIT}.d"
-sudo cp .systemd/10-sandbox.conf $drop_in_dir
+sudo cp src/systemd/10-sandbox.conf $drop_in_dir
 
 echo "Calling Leigod install command in sandbox..."
 sudo systemd-run \
@@ -36,4 +36,4 @@ sudo systemd-run \
   --property=SystemCallArchitectures=native \
   --property=BindReadOnlyPaths=/opt/leigod/sandbox/fake_product_name:/sys/class/dmi/id/product_name \
   --property=BindReadOnlyPaths=/opt/leigod/sandbox/fake_os-release:/etc/os-release \
-  sh -c \'${INSTALL_CMD}\''
+  sh -c "${INSTALL_CMD}"
