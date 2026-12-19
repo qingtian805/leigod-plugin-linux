@@ -21,8 +21,7 @@ echo "Calling Leigod install command in sandbox..."
 sudo systemd-run \
   --unit=tmp-leigod-install.service \
   --property=ProtectSystem=strict \
-  --property=BindPaths=/etc/systemd/system:/etc/systemd/system \
-  --property=TemporaryFileSystem=/run:rw \
+  --property=ReadWritePaths="/etc/systemd/system /run" \
   --property=ProtectHome=tmpfs \
   --property=BindPaths=/opt/leigod/home:/home/leigod \
   --property=PrivateTmp=true \
