@@ -1,7 +1,9 @@
 #!/bin/bash
 
+FAKE_MAC="aa:a2:a9:e5:8d:fa"
+
 setup_wlan0() {
-    if ! ip link show wlan0 >/dev/null 2>&1; then
+    if ! ip link show wlan0 &> /dev/null; then
         ip link add wlan0 type dummy || {
             echo "Unable to create dummy wlan0; check dummy kernel support and CAP_NET_ADMIN"
             return 1
@@ -12,13 +14,10 @@ setup_wlan0() {
         return 0
     fi
 
-    current_mac=$(cat /sys/class/net/wlan0/address 2>/dev/null || true)
-    if [ "$current_mac" != "$DEVICE_MAC" ]; then
-        ip link set wlan0 down || return 1
-        ip link set wlan0 address "$DEVICE_MAC" || return 1
-    fi
+    ip link set wlan0 down || return 1
+    ip link set wlan0 address "$FAKE_MAC" || return 1
     ip link set wlan0 up || return 1
-    echo "Stable dummy wlan0 ready with MAC $DEVICE_MAC"
+    echo "Stable dummy wlan0 ready with MAC $FAKE_MAC"
 }
 
 destory_wlan0() {
