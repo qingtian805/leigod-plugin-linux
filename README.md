@@ -11,32 +11,20 @@ App 绑定并启动网络加速。
 | **硬件伪装** | systemd `BindReadOnlyPaths` 劫持 `/sys/class/dmi/id/product_name` → `Jupiter` |
 | **系统伪装** | 同上劫持 `/etc/os-release` → `SteamOS` |
 | **网卡伪装** | 创建 `dummy` 类型虚拟 `wlan0`，使用持久化的本机专属 MAC |
-| **路径修复** | `/home/leigod` → `/opt/leigod` 符号链接 |
+| **路径修复** | 沙箱中将主机目录 `/opt/leigod/home` 挂载到 `/home/leigod` |
 | **进程管理** | systemd `KillMode=control-group` 确保重启时清理所有子进程 |
+| **单元沙箱** | 使用 systemd drop-in file 在官方单元文件中添加沙箱设置 |
 
-> **本项目的技术定位：** 仅通过 systemd 的 `BindReadOnlyPaths` 和网络层配置（创建 dummy 接口）在**外部模拟** SteamDeck 运行环境。未对雷神核心二进制（`acc-gw.router.amd64`）进行任何逆向分析、修改或破解。
+> **本项目的技术定位：** 通过 systemd 的单元沙箱网络层配置（创建 dummy 接口）模拟 SteamDeck 运行环境，同时隔离程序运行环境
 
 ## 系统要求与支持范围
 
 - **架构**：仅 x86_64（amd64）；
 - **init**：正在运行的 systemd 249 或更高版本；
 - **内核能力**：TUN（必须存在 `/dev/net/tun`）、netfilter/iptables；
-- **用户空间依赖**：`curl`、`ip`、`ipset`、`iptables`、
-  `sha256sum`；安装脚本会按发行版安装对应软件包；
+- **用户空间依赖**：`curl`、`ip`、`ipset`、`iptables` 或 `nftables`
 - **网络**：安装或构建时需要连接雷神下载服务器。
-
-当前宿主机安装脚本只支持以下可变更系统：
-
-| 系列 | 包管理器 | 状态 |
-|---|---|---|
-| Debian / Ubuntu | `apt-get` | 支持 |
-| Fedora | `dnf` | 支持 |
-| Arch Linux | `pacman` | 支持 |
-| openSUSE | `zypper` | 支持 |
-
-Bazzite、Fedora Silverblue/Kinoite、CoreOS、bootc 等 Atomic/不可变发行版不支持
-直接运行本安装脚本。脚本会在修改系统前拒绝这些环境；建议使用独立的、可变更的
-Linux 系统或虚拟机。
+- **可变性**：系统 `/etc/systemd/system` 和 `/opt` 目录可变
 
 ## 快速安装
 
@@ -46,13 +34,14 @@ cd leigod-plugin-linux
 sudo ./install.sh
 ```
 
-安装脚本会下载雷神文件，在执行或安装前使用仓库固定的 SHA-256 进行校验。校验失败时安装会立即终止，原有已安装文件不会被替换。
+安装脚本会使用官方脚本在沙箱中下载安装雷神插件。
 
 安装后打开手机雷神加速器 App → 绑定设备 → 开始加速。
 
-首次启动会根据 `/etc/machine-id` 生成一个本地管理、单播 MAC，并保存到
-`/var/lib/leigod/device-mac`。它不再复制 NetworkManager 可能随机化的物理网卡
-MAC，因此重启服务或重新安装后设备身份保持不变。
+雷神插件需要防火墙开放以下端口：
+
+- `tcp:5588`：雷神局域网设备绑定
+- `udp:6066`：雷神局域网设备发现
 
 ## 下载安全
 
@@ -78,11 +67,9 @@ Environment=LEIGOD_ENABLE_UPDATER=1
 leigod-plugin-linux/
 ├── install.sh                    # 通用安装脚本
 ├── uninstall.sh                  # 通用卸载脚本
-├── checksums.sha256              # 固定的上游文件 SHA-256
-├── release.env                   # 版本与可复现构建时间戳
 ├── THIRD_PARTY_NOTICES.md        # 第三方文件及许可边界
-├── scripts/
-│   ├── fetch-assets.sh           # 下载、校验与原子安装
+├── src/                          # 沙箱资源文件
+│   ├── sandbox                   # 下载、校验与原子安装
 │   └── device-mac.sh             # 生成并持久化设备 MAC
 ├── opt/leigod/
 │   ├── acc-gw.router.amd64       # 雷神加速主程序（下载时获取）
@@ -102,9 +89,6 @@ leigod-plugin-linux/
 ├── debian/                       # dpkg-deb 元数据和维护脚本
 ├── tests/                        # 自动测试
 ├── .github/workflows/            # CI 与源码 Release 工作流
-└── packages/
-    ├── build-deb.sh              # 构建 .deb 包
-    └── build-tar.sh              # 构建 .tar.gz 包
 ```
 
 ## 服务管理
@@ -138,7 +122,7 @@ sudo LEIGOD_PURGE_STATE=1 ./uninstall.sh
 
 ## 许可声明
 
-本项目包含来自 [Husky0c](https://github.com/Husky0c/leigod-plugin-linux) 的代码，其版权声明与 MIT 许可文本见 LICENSE-Husky0c。
+本项目包含源自 [Husky0c](https://github.com/Husky0c/leigod-plugin-linux) 的代码，其版权声明与 MIT 许可文本见 LICENSE-Husky0c。
 
 ## 免责声明
 
