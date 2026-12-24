@@ -6,27 +6,29 @@ App 绑定并启动网络加速。
 
 ## 原理
 
-| 机制 | 手段 |
-|------|------|
-| **硬件伪装** | systemd `BindReadOnlyPaths` 劫持 `/sys/class/dmi/id/product_name` → `Jupiter` |
-| **系统伪装** | 同上劫持 `/etc/os-release` → `SteamOS` |
-| **网卡伪装** | 创建 `dummy` 类型虚拟 `wlan0`，使用持久化的本机专属 MAC |
-| **路径修复** | 沙箱中将主机目录 `/opt/leigod/home` 挂载到 `/home/leigod` |
-| **进程管理** | systemd `KillMode=control-group` 确保重启时清理所有子进程 |
-| **单元沙箱** | 使用 systemd drop-in file 在官方单元文件中添加沙箱设置 |
+通过 systemd 单元沙箱为官方插件插件模拟 SteamDeck 运行环境。尽量隔离沙箱内与主机的文件系统。
 
-> **本项目的技术定位：** 通过 systemd 的单元沙箱网络层配置（创建 dummy 接口）模拟 SteamDeck 运行环境，同时隔离程序运行环境
+*    **硬件伪装**：systemd `BindReadOnlyPaths` 劫持 `/sys/class/dmi/id/product_name` → `Jupiter`
+*    **系统伪装**：同上劫持 `/etc/os-release` → `SteamOS`
+*    **网卡伪装**：创建 `dummy` 类型虚拟 `wlan0`，MAC 地址目前硬编码在脚本中，有需要可以修改 `src/scripts/dummy.sh` 文件
+* **文件系统隔离**：文件系统默认只读，主机目录 `/opt/leigod/home` 挂载到 `/home/leigod`，`/run`(`/var/run`)和 `/tmp` 目录挂载临时文件系统
+*    **进程管理**：systemd `KillMode=control-group` 确保重启时清理所有子进程
+*    **单元沙箱**：使用 systemd drop-in file 在官方单元文件中添加沙箱设置
+
+> 下一步：使用 260 提供的 RootMStack 完成文件系统隔离
 
 ## 系统要求与支持范围
 
 - **架构**：仅 x86_64（amd64）；
-- **init**：正在运行的 systemd 249 或更高版本；
+- **init**：正在运行的 systemd 250 或更高版本；
 - **内核能力**：TUN（必须存在 `/dev/net/tun`）、netfilter/iptables；
 - **用户空间依赖**：`curl`、`ip`、`ipset`、`iptables` 或 `nftables`
 - **网络**：安装或构建时需要连接雷神下载服务器。
 - **可变性**：系统 `/etc/systemd/system` 和 `/opt` 目录可变
 
-## 快速安装
+## 快速开始
+
+### 安装
 
 ```bash
 git clone https://github.com/Husky0c/leigod-plugin-linux.git
@@ -36,12 +38,31 @@ sudo ./install.sh
 
 安装脚本会使用官方脚本在沙箱中下载安装雷神插件。
 
+### 绑定与使用
+
+**注意**：雷神在 SteamDeck 设备上绑定的是 wlan0 接口的 MAC 地址，请在绑定前修改脚本 `src/scripts/dummy.sh`
+
 安装后打开手机雷神加速器 App → 绑定设备 → 开始加速。
 
-雷神插件需要防火墙开放以下端口：
+若搜索不到设备，请检查防火墙设置。雷神插件需要向局域网开放以下端口：
 
 - `tcp:5588`：雷神局域网设备绑定
 - `udp:6066`：雷神局域网设备发现
+
+**注意**：雷神会在开启加速后修改 nftables 或 iptables，请**不要**在此刻进行规则持久化操作
+
+### 停止加速
+
+1. 在手机端主机页面停止加速，此时雷神会向插件发送消息清理路由规则并停止 tun 设备
+2. **停止雷神计时**
+3. 停止插件
+    ```bash
+    sudo systemctl stop leigod_plugin.service
+    ```
+4. 如果此时设备上还有 tun_PC 设备，可以手动清理
+    ```bash
+    sudo ip link delete name tun_PC
+    ```
 
 ## 下载安全
 
@@ -65,47 +86,44 @@ Environment=LEIGOD_ENABLE_UPDATER=1
 
 ```text
 leigod-plugin-linux/
-├── install.sh                    # 通用安装脚本
-├── uninstall.sh                  # 通用卸载脚本
+├── install.sh                    # 安装脚本
+├── uninstall.sh                  # 卸载脚本
 ├── THIRD_PARTY_NOTICES.md        # 第三方文件及许可边界
-├── src/                          # 沙箱资源文件
-│   ├── sandbox                   # 下载、校验与原子安装
-│   └── device-mac.sh             # 生成并持久化设备 MAC
-├── opt/leigod/
-│   ├── acc-gw.router.amd64       # 雷神加速主程序（下载时获取）
-│   ├── acc_upgrade_monitor       # 升级程序副本（默认不启动）
-│   ├── steamdeck_acc_monitor.sh  # 进程守护脚本
-│   ├── leigod_uninstall.sh       # 安全卸载脚本
-│   ├── fake_os-release           # 伪造 SteamOS 信息
-│   ├── fake_product_name         # 伪造 Jupiter 硬件名
-│   └── config/
-│       ├── accelerator.ini       # 雷神加速器配置
-│       ├── accelerator           # OpenWrt 兼容占位文件
-│       ├── acc_version.ini       # 版本信息
-│       ├── new_upgrade_conf.json # 升级策略配置
-│       └── ipdatacloud_country.xdb  # IP 地理位置数据库（下载时获取）
-├── systemd/
-│   └── leigod_plugin.service     # systemd 服务单元
-├── debian/                       # dpkg-deb 元数据和维护脚本
+├── inspect/                      # 简单测试沙箱环境
+├── src/
+│   ├── sandbox/                  # 沙箱资源文件
+│   ├── scripts/                  # 沙箱支持脚本
+│   └── systemd/                  # 沙箱 systemd drop-in 文件
 ├── tests/                        # 自动测试
-├── .github/workflows/            # CI 与源码 Release 工作流
+└── .github/workflows/            # CI 与源码 Release 工作流
 ```
 
 ## 服务管理
 
-```bash
-sudo systemctl status  leigod_plugin.service
-sudo systemctl restart leigod_plugin.service
-sudo systemctl stop    leigod_plugin.service
-sudo journalctl -xeu   leigod_plugin.service
-```
+目前雷神加速器官方插件的 systemd 服务名称为 `leigod_plugin.service`
 
-监控脚本直接写入 journald，不再无限追加自己的日志文件。systemd 负责日志轮转；
-闭源程序需要的 `/tmp/acc` 位于 `PrivateTmp` 隔离空间、权限为 `0700`，其主日志默认
-超过 50 MiB 时截断。服务锁位于权限为 `0700` 的 `/run/leigod`，并通过原子目录
-创建；设备 MAC 位于 `/var/lib/leigod`，用于跨重装保持身份。
+* 启动服务
+    ```bash
+    sudo systemctl status  leigod_plugin.service
+    ```
+* 重启服务
+    ```bash
+    sudo systemctl restart leigod_plugin.service
+    ```
+* 停止服务
+    ```bash
+    sudo systemctl stop    leigod_plugin.service
+    ```
+
+> 目前由于官方监控脚本在 systemd 下发 SIGTERM 时不会停止子进程导致残留，因此覆盖其停止方式为 `KillMode=control-group`。但此方法会导致脚本返回退出码 143，进而被 systemd 认为单元失败。这是正常的，但导致服务停止后只能使用 `sudo systemctl restart leigod_plugin.service` 再次启动。
 
 ## 卸载
+
+**在执行卸载前，请先停止雷神服务，以清理路由规则和 tun 设备**
+```bash
+sudo systemctl stop leigod_plugin.service
+sudo ip link delete name tun_PC
+```
 
 ```bash
 cd leigod-plugin-linux
@@ -114,28 +132,23 @@ sudo ./uninstall.sh
 
 卸载脚本不会清空宿主机共享的 iptables 表。服务会先收到停止信号，以便核心程序清理其规则；如异常退出后网络状态仍有残留，安全做法是重启系统，不要执行 `iptables -t mangle -F`。
 
-默认卸载会保留 `/var/lib/leigod/device-mac`。如需同时清除绑定身份：
-
 ```bash
 sudo LEIGOD_PURGE_STATE=1 ./uninstall.sh
 ```
 
-## 许可声明
+## 许可与免责声明
+
+本仓库**不是**雷神加速器项目，与雷神加速器官方无关。仓库根目录 MIT License 只覆盖本项目原创代码，不覆盖雷神二进制、数据库、配置或上游衍生内容。
+
+本仓库**不含**雷神官方文件。所有脚本仅通过 systemd 的沙箱在**外部模拟** SteamDeck 运行环境，使未修改的雷神官方安装器和二进制在普通 PC 上正常运行。
 
 本项目包含源自 [Husky0c](https://github.com/Husky0c/leigod-plugin-linux) 的代码，其版权声明与 MIT 许可文本见 LICENSE-Husky0c。
 
-## 免责声明
-
-本仓库**不含**雷神官方二进制文件。所有脚本仅通过 systemd 的沙箱环境在**外部模拟** SteamDeck 运行环境，使未修改的雷神官方二进制在普通 PC 上正常运行。
-
-`acc-gw.router.amd64` 和 `ipdatacloud_country.xdb` 由安装/构建脚本下载并校验，
-版权归雷神所有。仓库根目录 MIT License 只覆盖本项目原创代码，不覆盖雷神二进制、
-数据库、配置或上游衍生内容；具体边界见
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。使用及再分发前需遵守雷神
-服务条款并取得必要授权。
+雷神安装安装器与加速插件版权归雷神所有。具体边界见[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md)。使用及再分发前需遵守雷神服务条款并取得必要授权。
 
 本项目仅供学习研究。请遵守当地法律法规。
 
 ## 友链
 
 - [LINUX DO](https://linux.do) - 友好的科技前沿爱好者社区
+- [Husky0c](https://github.com/Husky0c) - 本仓库代码的上游作者
