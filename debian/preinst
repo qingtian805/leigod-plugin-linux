@@ -1,9 +1,0 @@
-#!/bin/sh
-set -eu
-
-if command -v systemctl >/dev/null 2>&1 \
-    && systemctl cat leigod_plugin.service >/dev/null 2>&1; then
-    systemctl stop leigod_plugin.service
-fi
-
-exit 0

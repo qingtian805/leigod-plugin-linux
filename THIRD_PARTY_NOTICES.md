@@ -3,6 +3,10 @@
 The repository-level MIT license applies only to code and documentation
 originally authored for this compatibility project.
 
+## Upsteam project
+
+This Project is based on another project with same name by [Husky0c](https://github.com/Husky0c/leigod-plugin-linux). Please see LICENSE-Husky0c for upstream license.
+
 ## Leigod material
 
 The following material is supplied by, derived from, or interoperates with the
